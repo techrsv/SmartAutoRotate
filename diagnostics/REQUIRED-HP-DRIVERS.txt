@@ -1,0 +1,93 @@
+================================================================================
+OFFICIAL HP DRIVERS AUDIT: HP ELITEBOOK x360 1030 G2 (SysId 0x827D)
+Audited against live system state on DESKTOP-SITQ5ND (Windows 11 Build 26220.8925)
+================================================================================
+
+1. REQUIRED OFFICIAL HP / INTEL DRIVERS FOR ROTATION & CONVERTIBLE POSTURE
+--------------------------------------------------------------------------------
+[INSTALLED & OK] Intel(R) Integrated Sensor Solution (ISS / Sensor Hub)
+  - Device        : PCI\VEN_8086&DEV_9D35, ISS Dynamic Bus Enumerator, HID PCI Minidriver for ISS
+  - Installed Ver : 3.1.0.4101 (Date: 03/07/2019; SoftPaq package: 3.10.100.4101)
+  - Local Source  : C:\SWSetup\SP99465 (official HP SoftPaq)
+  - Purpose       : Drives the Intel Sensor Hub (accelerometer, gyrometer, inclinometer,
+                    compass, orientation fusion).
+  - Status        : Present and working (live accelerometer & orientation readings verified).
+
+[INSTALLED & OK] Intel(R) HID Event Filter Driver
+  - Device        : ACPI\INT33D5 (plus inbox Portable Device Control / ButtonConverter)
+  - Installed Ver : 2.2.2.9 (Date: 02/01/2024; oem52.inf)
+  - Local Source  : C:\SWSetup\SP153058 (official HP SoftPaq, explicitly lists SysId 0x827D)
+  - Purpose       : Passes ACPI/EC convertible slate/laptop switch & hardware button
+                    events to Windows (SM_CONVERTIBLESLATEMODE).
+  - Status        : Installed, Status=OK.
+
+[INSTALLED & OK] Intel(R) Virtual Buttons Driver
+  - Device        : ACPI\INT33D6
+  - Installed Ver : 2.2.1.31 (Date: 09/08/2017; oem16.inf)
+  - Purpose       : Handles convertible virtual button & slate/laptop state notifications.
+  - Status        : Installed, Status=OK.
+
+[INSTALLED & OK] Intel(R) Serial IO Driver (GPIO & I2C)
+  - Device        : ACPI\INT344B (GPIO), PCI\VEN_8086&DEV_9D60/9D61/9D62 (I2C)
+  - Installed Ver : 30.100.1914.3 (Date: 04/02/2019; oem80.inf, oem73.inf)
+  - Purpose       : Required bus controller for GPIO Laptop/Slate Indicator (INT33D3)
+                    and I2C HID touch/trackpad devices.
+  - Status        : Installed, Status=OK.
+
+[INSTALLED & OK] Microsoft Inbox Convertible & Sensor Class Drivers
+  - GPIO Laptop or Slate Indicator (ACPI\INT33D3): msgpiowin32.sys v10.0.26100.7934 [OK]
+  - GPIO Dock Mode Indicator (ACPI\INT33D4)      : msgpiowin32.sys v10.0.26100.7934 [OK]
+  - Portable Device Control (HID\INTC816&COL12)  : buttonconverter.sys v10.0.26100.7934 [OK]
+  - HID Sensor Collection V2 (3x HID\VID_8087)   : sensorshidclassdriver.inf v10.0.26100.8925 [OK]
+
+[INSTALLED & OK] Intel(R) HD Graphics 620 Display Driver
+  - Device        : PCI\VEN_8086&DEV_5916
+  - Installed Ver : 31.0.101.2130 (Date: 08/13/2024; oem8.inf)
+  - Purpose       : Exposes rotated portrait/landscape display modes (291 rotated modes
+                    verified available, including 2160x3840@60Hz).
+  - Status        : Installed, Status=OK.
+
+[INSTALLED & OK] HP Hotkey Support & HP Wireless Button Driver & HP Software Framework
+  - HP Hotkey Support        : v6.2.50.1 + hpqkbfiltr.inf v8.10.52.511 (06/23/2026)
+  - HP Wireless Button Driver: v2.1.17.7 (10/23/2025; oem5.inf)
+  - HP Software Framework    : v7.1.13.1 (hpqcaslwmiex)
+  - Status                   : Installed, Status=OK.
+
+[INSTALLED & CURRENT] HP System BIOS & Intel Chipset / MEI / DPTF
+  - System BIOS              : HP P80 Ver. 01.51 (03/19/2025)
+  - Intel Chipset INF        : 10.1.19444.8378 (C:\SWSetup\SP148947)
+  - Intel MEI Driver         : 2452.7.1.0 (12/22/2024)
+  - Intel DPTF               : 8.7.10802.26924 (C:\SWSetup\SP149507)
+
+2. MISSING / DISABLED / OPTIONAL HP ITEMS FOUND ON SYSTEM
+--------------------------------------------------------------------------------
+1) HP Application Driver (BIOS Setting = "Disable", optional):
+   - In BIOS WMI (root\HP\InstrumentedBIOS), "HP Application Driver" is currently
+     set to Disable. This supports HP App Helper / HP System Info / HP Power Manager
+     HSA components. It is NOT required for native Windows auto-rotation, though
+     you may enable it in BIOS Setup (F10) if using HP Support utilities.
+
+2) Synaptics VFS7552 Touch Fingerprint Sensor (UNRELATED to rotation):
+   - Installed driver: 5.2.5026.26 (currently Status=Error, CM_PROB_FAILED_START).
+   - Newer official HP SoftPaq already staged locally: C:\SWSetup\SP135737 (v5.2.5030.26).
+
+3) Non-HP Virtual Driver Present (UNRELATED / FYI):
+   - Lenovo Virtual Bus (ROOT\LENOVO_VIRTUAL_BUS\0000, v2.0.0.137, 09/11/2026) from
+     a Spacedesk/Lenovo virtual display package is installed; no active virtual
+     displays were present during diagnosis.
+
+3. OFFICIAL HP DOWNLOAD SOURCE (IF CLEAN REINSTALL IS NEEDED)
+--------------------------------------------------------------------------------
+Official HP Support Portal for HP EliteBook x360 1030 G2:
+  https://support.hp.com/drivers (Enter model "HP EliteBook x360 1030 G2" or Serial)
+
+Local HP SoftPaqs already cached on this laptop in C:\SWSetup\:
+  - C:\SWSetup\SP99465  -> Intel Integrated Sensor Solution (3.10.100.4101)
+  - C:\SWSetup\SP153058 -> Intel HID Event Filter Driver (2.2.2.9)
+  - C:\SWSetup\SP148947 -> Intel Chipset Installation Utility (10.1.19444.8378)
+  - C:\SWSetup\SP149507 -> Intel DPTF Driver (8.7.10802.26924)
+  - C:\SWSetup\SP151198 -> Intel Management Engine Firmware (2351.5.48.0)
+
+NOTE: Do NOT install third-party driver packs or generic rotation utilities. All
+official Intel/HP rotation and posture drivers are already present on the system.
+================================================================================

@@ -1,0 +1,9 @@
+# Ignore IDE, temporary, and runtime log files
+.vs/
+*.user
+*.suo
+*.pdb
+*.log
+*.tmp
+Backup_*/
+AutoRotation-Diagnostics/

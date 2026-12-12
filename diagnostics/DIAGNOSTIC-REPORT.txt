@@ -1,0 +1,172 @@
+================================================================================
+DIAGNOSTIC REPORT: AUTOMATIC SCREEN ROTATION & TABLET POSTURE FAILURE
+Device : HP EliteBook x360 1030 G2 (DESKTOP-SITQ5ND, System Board ID 0x827D)
+OS     : Microsoft Windows 11 Home Insider Preview Single Language (25H2, Build 26220.8925, x64)
+BIOS   : HP P80 Ver. 01.51 (03/19/2025)
+Date   : 2026-12-12
+================================================================================
+
+1. EXECUTIVE SUMMARY & ROOT CAUSE
+--------------------------------------------------------------------------------
+ROOT CAUSE IDENTIFIED:
+Automatic screen rotation fails NOT because the accelerometer or orientation
+sensors are broken, and NOT because Windows AutoRotation is disabled in the
+registry. Instead, **Windows Convertible Tablet Posture Detection
+(SM_CONVERTIBLESLATEMODE) is stuck at 1 (Laptop/Clamshell)** even when the
+display is physically folded 360 degrees behind the base into Tablet position.
+
+Observed Evidence (from live 25-second fold/tilt telemetry in
+AutoRotation-Diagnostic-Report_20261212_115533.txt and user physical check):
+  1) Accelerometer (HID\VID_8087&PID_0AC2\6&6E13E21&0&0000) is PRESENT and
+     LIVE-UPDATING (~1.01g vector changing cleanly as tilted:
+     X=1.01g -> X=-0.76g -> Z=-0.98g).
+  2) Simple Device Orientation Sensors (both Lid Panel 0000\5 and Base Panel
+     0001\5 via SWD\SENSORSWDEVICEENUMERATOR\SDO) are PRESENT and LIVE-UPDATING
+     (Rotated270DegreesCounterclockwise -> Facedown -> Faceup, and NotRotated
+     vs Faceup independently).
+  3) Display driver (Intel HD Graphics 620 v31.0.101.2130) supports 291 rotated
+     modes including Portrait 2160x3840@60Hz.
+  4) Windows AutoRotation registry flags are correctly enabled:
+       HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AutoRotation:
+         Enable = 1, SlateEnable = 1, SensorPresent = 1, LastOrientation = 0.
+  5) HOWEVER, when folded 360 degrees behind the keyboard:
+       - GetSystemMetrics(SM_CONVERTIBLESLATEMODE) stayed at 1 (Clamshell)
+       - HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl\ConvertibleSlateMode
+         stayed at 1
+       - Built-in keyboard and touchpad remained active (did NOT disable)
+       - Display orientation stayed locked at 0 (Landscape)
+
+Because Windows 10/11 strictly suppresses automatic screen rotation whenever
+SM_CONVERTIBLESLATEMODE == 1 (Laptop/Clamshell mode), auto-rotation never
+engages while posture detection remains stuck in Clamshell mode.
+
+2. DETAILED PHASE 1 INSPECTION RESULTS (ITEMS 1-10)
+--------------------------------------------------------------------------------
+[1] Accelerometer & Orientation Sensors:
+    - Accelerometer (Standard) : FOUND (HID\VID_8087&PID_0AC2\6&6E13E21&0&0000)
+      Verified live readings (~1.01g).
+    - SimpleOrientationSensor  : 2 software instances FOUND:
+      * SDO#...#0000#5 (Lid/Panel 0)  - reports NotRotated/Rotated270/Faceup/Facedown
+      * SDO#...#0001#5 (Base/Panel 1) - reports Faceup
+    - Inclinometer / OrientationSensor / Compass: FOUND (HID\VID_8087&PID_0AC2\6&199AEEC6&0&0000)
+    - Gyrometer                : FOUND (HID\VID_8087&PID_0AC2\6&6E13E21&0&0000)
+    - HingeAngleSensor         : Not found (0 devices - expected on 2017 Kaby Lake)
+    - LightSensor              : Not found
+    - Note: Raw SimpleOrientationSensor interface on HID\VID_8087&PID_0AC3\6&3044BD29&0&0000
+      returns NULL via WinRT FromIdAsync, though SensorService exposes SDO#...#0001#5.
+
+[2] HID Sensor Collection Devices:
+    - 3x HID Sensor Collection V2 (Class: Sensor, sensorshidclassdriver.inf v10.0.26100.8925)
+      * HID\VID_8087&PID_0AC2\6&6E13E21&0&0000  [OK, CM_PROB_NONE]
+      * HID\VID_8087&PID_0AC2\6&199AEEC6&0&0000 [OK, CM_PROB_NONE]
+      * HID\VID_8087&PID_0AC3\6&3044BD29&0&0000 [OK, CM_PROB_NONE]
+    - Note: System Event Log shows transient Event ID 219 (WUDFRd failed to load,
+      0xC0000365) at every boot (10:51:19) before WUDFHost initializes them.
+
+[3] Intel Integrated Sensor Solution (ISS) & Related Drivers:
+    - PCI\VEN_8086&DEV_9D35 (Intel Integrated Sensor Solution): OK, ISH.sys v3.1.0.4101
+      (03/07/2019, oem78.inf, from HP SoftPaq SP99465)
+    - ISS Dynamic Bus Enumerator: OK, ISH_BusDriver.sys v3.1.0.4101 (oem32.inf)
+    - HID PCI Minidriver for ISS (x3): OK, HID_PCI.sys v3.1.0.4101 (oem43.inf)
+    - Intel Serial IO GPIO Host Controller (ACPI\INT344B): OK, v30.100.1914.3
+    - Intel Serial IO I2C Host Controllers (9D60/9D61/9D62): OK, v30.100.1914.3
+
+[4] HP-Specific Convertible Hardware Detection & Utilities:
+    - ACPI\INT33D3 (GPIO Laptop or Slate Indicator Driver, msgpiowin32.sys v10.0.26100.7934): OK
+    - ACPI\INT33D4 (GPIO Dock Mode Indicator Driver, msgpiowin32.sys v10.0.26100.7934): OK
+    - ACPI\INT33D5 (Intel HID Event Filter, HidEventFilter.sys v2.2.2.9, oem52.inf / SP153058): OK
+      -> HID\INTC816&COL12 (Portable Device Control device, buttonconverter.sys): OK
+      -> BUTTONCONVERTER\CONVERTEDDEVICE (Converted Portable Device Control device): OK
+    - ACPI\INT33D6 (Intel Virtual Buttons, VirtualButtons.sys v2.2.1.31, oem16.inf): OK
+    - ACPI\HPQ6001 (HP Wireless Button Driver v2.1.17.7): OK
+    - ACPI\HPQ8002 (HP Hotkey Support Keyboard Filter v8.10.52.511, HotkeyService.exe v6.2.50.1): OK
+    - BIOS setting "HP Application Driver" is currently "Disable" (optional for HSA/System Info,
+      not required for Windows native slate-mode rotation).
+
+[5] Windows Sensor & Display Services:
+    - SensorService (Sensor Service)                   : Running (StartMode: Manual)
+    - SensrSvc (Sensor Monitoring Service)             : Running (StartMode: Manual)
+    - SensorDataService (Sensor Data Service)          : Stopped (StartMode: Manual)
+    - hidserv (Human Interface Device Service)         : Running (StartMode: Manual)
+    - DisplayEnhancementService                        : Running (StartMode: Manual)
+    - DispBrokerDesktopSvc (Display Policy Service)    : Running (StartMode: Auto)
+    - HP Hotkey Service / HotKeyServiceUWP             : Running (StartMode: Auto)
+    - hpqcaslwmiex (HP CASL Framework Service)         : Running (StartMode: Manual)
+
+[6] Auto Rotation Settings & Registry Configuration:
+    - HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AutoRotation:
+        Enable = 1, SlateEnable = 1, SensorPresent = 1, LastOrientation = 0
+    - HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\AutoRotation: Not present (normal)
+    - Group Policy blocks (LocationAndSensors, TabletPC, AppPrivacy): None present
+    - CapabilityAccessManager ConsentStore (activity, location): Allow
+
+[7] Rotation Lock Status:
+    - Not locked in software (Enable = 1). However, while SM_CONVERTIBLESLATEMODE == 1,
+      Windows 11 Settings greys out / hides active rotation lock switching.
+
+[8] Device Manager Errors / Disabled Devices:
+    - Zero sensor, ISS, HID filter, GPIO posture, or display devices have error codes.
+    - Unrelated device errors present:
+      * USB\VID_138A&PID_0092 (Synaptics VFS7552 Fingerprint Sensor): Error (CM_PROB_FAILED_START)
+      * BTHENUM\... (motorola edge 40 Avrcp Transport): Error
+      * Intel(R) XTU Component Device (x4): Degraded (CM_PROB_NONE)
+      * ROOT\LENOVO_VIRTUAL_BUS\0000 (Spacedesk/Lenovo virtual bus): OK (unrelated)
+
+[9] Posture Detection & Sensor Communication Assessment:
+    - Sensor communication (ISS -> HID Sensor Collection V2 -> SensorService -> WinRT)
+      is functioning.
+    - Convertible posture signaling (EC/Hall switch -> INT33D3/INT33D5 -> SM_CONVERTIBLESLATEMODE)
+      is NOT transitioning from 1 to 0 when folded 360 degrees, and the EC keyboard/touchpad
+      interlock is not engaging.
+
+[10] Classification (Hardware vs Driver vs Windows Configuration):
+    - Primary failure point: Tablet/Slate Posture Detection (SM_CONVERTIBLESLATEMODE stuck at 1).
+    - Windows configuration is healthy except SensorDataService is Stopped and SensorService/SensrSvc
+      are Manual rather than Automatic, plus boot-time WUDFRd 0xC0000365 load races.
+    - Software remediation (fix-auto-rotation.ps1) will cleanly restart/re-initialize the sensor
+      and posture driver stack (INT33D3/INT33D5/INT33D6/ISS/SensorService) and set sensor
+      services to Automatic.
+    - CRITICAL HARDWARE NOTE: Because BOTH SM_CONVERTIBLESLATEMODE AND the firmware/EC
+      keyboard+touchpad interlock fail to trigger when folded 360 degrees, if software device
+      re-initialization + a 20-second Embedded Controller (EC) Hard Reset do NOT cause
+      SM_CONVERTIBLESLATEMODE to switch to 0 and disable the keyboard, then the physical
+      360-degree Hall-effect magnetic sensor / bezel magnet / hinge switch hardware is
+      defective (common after display assembly or palmrest service if the lid magnet is
+      missing/misaligned or the Hall sensor/cable failed).
+
+3. POST-REPAIR & POST-REBOOT VERIFICATION (2026-12-12 12:17 - 12:25)
+--------------------------------------------------------------------------------
+- Executed fix-auto-rotation.ps1 as Administrator (Repair-Log_20261212_121706.txt):
+    * System Restore Point created; registry backups saved to
+      Desktop\AutoRotation-Diagnostics\Backup_20261212_121706.
+    * SensorService, SensrSvc, and hidserv set to Automatic; SensorDataService started.
+    * Restarted PCI\VEN_8086&DEV_9D35, ACPI\INT33D5, ACPI\INT33D6, BUTTONCONVERTER,
+      and HID\VID_8087* (exit 0); ACPI\INT33D3 returned exit 3010 (reboot required).
+- Rebooted system (boot at 12:20:24) and re-ran 25-second live test
+  (AutoRotation-Diagnostic-Report_20261212_122554.txt):
+    * Services verified: SensorService=Running(Auto), SensrSvc=Running(Auto),
+      hidserv=Running(Auto), DispBrokerDesktopSvc=Running(Auto),
+      DisplayEnhancementService=Running(Manual).
+    * Accelerometer and SimpleOrientationSensor updated across all tested angles
+      (Faceup -> Rotated90 -> Rotated180 -> NotRotated -> Faceup).
+    * HOWEVER, SM_CONVERTIBLESLATEMODE and ConvertibleSlateMode remained 1
+      throughout the entire 25-second fold test and DispOrient remained 0.
+- Second post-reboot / post-power-cycle live test (boot at 12:32:53, test at
+  12:35:48, AutoRotation-Diagnostic-Report_20261212_123548.txt):
+    * Accelerometer and SimpleOrientationSensor tracked all 5 states cleanly:
+      Rotated180 -> Rotated90 -> NotRotated -> Rotated270 -> Faceup.
+    * SM_CONVERTIBLESLATEMODE (SlateMetric) and ConvertibleSlateMode (RegSlate)
+      STILL remained stuck at 1 across all 25 seconds; DispOrient remained 0;
+      and the built-in keyboard remained physically active when folded 360 degrees.
+- Final Confirmed Conclusion (Hardware Posture-Switch Fault):
+  All software services, Windows AutoRotation registry flags, Intel ISS
+  accelerometer and orientation sensors, Intel HD Graphics 620 rotated modes,
+  and official HP/Intel drivers (SP99465, SP153058, VirtualButtons, msgpiowin32,
+  BIOS P80 01.51) are verified healthy and operational. Because neither Windows
+  SM_CONVERTIBLESLATEMODE nor the firmware/EC keyboard-and-touchpad interlock
+  responds when folded 360 degrees—even after driver/service repair, reboot, and
+  power cycle/EC reset—the physical 360-degree tablet-posture detection hardware
+  (Hall-effect magnetic sensor, display bezel/palmrest magnet, or hinge switch
+  flex/board connection) is defective or disconnected and requires hardware
+  inspection/service.
+================================================================================

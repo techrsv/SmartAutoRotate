@@ -1,0 +1,14 @@
+﻿{
+  "DebounceDelayMs": 450,
+  "Enabled": true,
+  "ExternalMonitorProtection": true,
+  "FlatZDeadzoneG": 0.86,
+  "Invert180": false,
+  "ManualTabletModeActive": false,
+  "PostureModeInt": 0,
+  "RestoreLandscapeOnLaptopOrExit": true,
+  "RotationLocked": false,
+  "SensitivityThresholdG": 0.62,
+  "Swap90And270": false,
+  "UseAccelerometerEngine": true
+}

@@ -1,0 +1,81 @@
+================================================================================
+TEST REPORT: SMART AUTO ROTATE
+Device : HP EliteBook x360 1030 G2 (DESKTOP-SITQ5ND, Intel HD Graphics 620)
+OS     : Microsoft Windows 11 Home Insider Preview Single Language (Build 26220.8925)
+Date   : 2026-12-12
+================================================================================
+
+1. BUILD & ENVIRONMENT VERIFICATION
+--------------------------------------------------------------------------------
+- Compiler Used    : C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe (4.8.9221.0)
+- WinRT Metadata   : Windows.Devices.winmd, Windows.Foundation.winmd
+- Build Script     : C:\Users\user\Desktop\SmartAutoRotate\Build.ps1
+- Build Result     : PASSED (0 warnings/errors)
+- Output Binary    : C:\Users\user\Desktop\SmartAutoRotate\SmartAutoRotate.exe (50,688 bytes, x64)
+- Additional Deps  : None required (uses built-in Windows/.NET components)
+
+2. HARDWARE SENSOR & DISPLAY BINDING VERIFICATION
+--------------------------------------------------------------------------------
+- Native Posture State    : SM_CONVERTIBLESLATEMODE = 1 (Bypassed as designed)
+- Accelerometer           : Detected (HID\VID_8087&PID_0AC2\6&6E13E21&0&0000),
+                            event-driven ReadingChanged at 200ms report interval
+- Lid & Base SDO Sensors  : Detected (SDO#...#0000#5 and SDO#...#0001#5),
+                            event-driven OrientationChanged attached
+- Target Display          : \\.\DISPLAY1 (Integrated Monitor AUO252B, 3840x2160 @ 60Hz)
+- Active Posture Mode     : AlwaysAutoRotate (PostureModeInt=0)
+- Calibration Settings    : Swap90And270=false, Invert180=false,
+                            SensitivityThresholdG=0.62, FlatZDeadzoneG=0.86,
+                            DebounceDelayMs=450
+
+3. FUNCTIONAL & RUNTIME VERIFICATION
+--------------------------------------------------------------------------------
+[PASS] Build & Install:
+       Install.ps1 seeded %APPDATA%\SmartAutoRotate\settings.json, created
+       Start Menu shortcut (%APPDATA%\Microsoft\Windows\Start Menu\Programs\
+       Smart Auto Rotate\Smart Auto Rotate.lnk), and launched SmartAutoRotate.exe.
+
+[PASS] Single-Instance Enforcement:
+       Launched second SmartAutoRotate.exe instance while PID 10744 was active;
+       process count remained 1 (PID 10744, Responding=True) while the second
+       process exited cleanly (Exited2=True).
+
+[PASS] Live User Rotation & Orientation Test:
+       User ran SmartAutoRotate.exe (PID 9404) on the target laptop with
+       SM_CONVERTIBLESLATEMODE stuck at 1 and confirmed automatic screen
+       rotation works properly with default calibration (Swap90And270=false).
+
+[PASS] Runtime Resource Footprint & Error Log:
+       Observed on running PID 9404:
+         - Responding  : True
+         - Working Set : 57.92 MB (Private: 30.92 MB)
+         - Crash Log   : %APPDATA%\SmartAutoRotate\error.log absent (0 errors)
+
+[PASS] Windows Auto-Start Configuration:
+       Registered current-user startup entry:
+         HKCU:\Software\Microsoft\Windows\CurrentVersion\Run\SmartAutoRotate
+         Value = "C:\Users\user\Desktop\SmartAutoRotate\SmartAutoRotate.exe" --minimized
+       Note: --minimized starts the utility directly in the system tray on logon.
+
+4. DELIVERABLES INVENTORY (C:\Users\user\Desktop\SmartAutoRotate)
+--------------------------------------------------------------------------------
+  - SmartAutoRotate.exe
+  - src\Program.cs
+  - src\NativeMethods.cs
+  - src\SettingsManager.cs
+  - src\DisplayManager.cs
+  - src\SensorMonitor.cs
+  - src\PostureEngine.cs
+  - src\MonitorForm.cs
+  - src\TrayApplicationContext.cs
+  - Build.ps1
+  - Install.ps1
+  - Uninstall.ps1
+  - settings.json
+  - README.txt
+  - TEST-REPORT.txt
+
+5. UNINSTALL & EMERGENCY CONTROLS
+--------------------------------------------------------------------------------
+- Emergency Restore Landscape : Press Ctrl + Alt + L (restores 0 deg + locks)
+- Uninstall / Cleanup         : Run .\Uninstall.ps1 -RemoveSettings
+================================================================================
